@@ -306,11 +306,12 @@ for (my_metric in metrics_to_run) {
       here("analysis/plots_and_tables_output/appendix_baseline_plus_topics_"),
       metric_label_for_saved_file, 
       eval_set_label_for_saved_file, 
-      ".png"
+      ".pdf"
     ),
     plot = p,
     width = 8,
-    height = 6
+    height = 6,
+    device = grDevices::cairo_pdf
   )
 }
 

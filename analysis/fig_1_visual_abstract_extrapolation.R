@@ -272,11 +272,11 @@ ggsave(
   filename = paste0(
     here("analysis/plots_and_tables_output/fig_1_visual_abstract_extrapolation"),
     eval_set_label_for_saved_file, 
-    ".png"
+    ".pdf"
   ),
   width = 10,
-  height = 6, 
-  dpi = 300, 
+  height = 6,
+  device = grDevices::cairo_pdf,
   bg = "white"
 )
 

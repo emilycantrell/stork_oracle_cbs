@@ -460,12 +460,15 @@ for (my_metric in metrics_to_run) {
     here("analysis/plots_and_tables_output/appendix_extrapolation_panel_"),
     metric_label_for_saved_file,
     eval_set_label_for_saved_file,
-    ".png"
+    ".pdf"
   )
   ggsave(
     panel_file_name,
     panel_for_appendix,
-    width = 14, height = 14, dpi = 300, bg = "white"
+    width = 14,
+    height = 14,
+    device = grDevices::cairo_pdf,
+    bg = "white"
   )
   
   # Generate figure 3 (the R2 solo plot for seed 1 will go in the main paper)
@@ -477,12 +480,15 @@ for (my_metric in metrics_to_run) {
       here("analysis/plots_and_tables_output/fig_3_extrapolation_"),
       metric_label_for_saved_file,
       eval_set_label_for_saved_file,
-      ".png"
+      ".pdf"
     )
     ggsave(
       solo_plot_file_name,
       solo_plot,
-      width = 8, height = 6, dpi = 300, bg = "white"
+      width = 8,
+      height = 6,
+      device = grDevices::cairo_pdf,
+      bg = "white"
     )
   }
   

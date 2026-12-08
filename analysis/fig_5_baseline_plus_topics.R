@@ -198,8 +198,9 @@ ggsave(
   filename = paste0(
     here("analysis/plots_and_tables_output/fig_5_baseline_plus_topics"),
     eval_set_label_for_saved_file, 
-    ".png"
+    ".pdf"
   ),
   width = 8,
-  height = 6
+  height = 6,
+  device = grDevices::cairo_pdf
 )

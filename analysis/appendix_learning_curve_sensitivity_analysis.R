@@ -9,7 +9,7 @@
 # Input and output
 #   Run from the repository root. Read the five random seeds from the Excel
 #   exports in exports/export_2025-09-15_mark/; use the validation split by
-#   default. Write a JPG figure, LaTeX table, full-precision results CSV, and
+#   default. Write a PDF figure, LaTeX table, full-precision results CSV, and
 #   fitting diagnostics CSV to plots_and_tables_output/.
 
 
@@ -503,9 +503,15 @@ p <- ggplot2::ggplot() +
     strip.text = ggplot2::element_text(face = "bold", size = 13, margin = ggplot2::margin(b = 6, t = 6)),
     panel.spacing = grid::unit(1.2, "lines")
   )
-# Export a print-resolution JPEG and render the same plot in the R session.
-ggplot2::ggsave(paste0(prefix, "_plot.jpg"), p, width=9, height=9,
-                dpi=300,bg="white",device="jpeg")
+# Export a vector PDF and render the same plot in the R session.
+ggplot2::ggsave(
+  paste0(prefix, "_plot.pdf"),
+  p,
+  width = 9,
+  height = 9,
+  bg = "white",
+  device = grDevices::cairo_pdf
+)
 print(p)
 print(comparison)
-message("Saved JPG, LaTeX table, results CSV, diagnostics CSV in: ", out_dir)
+message("Saved PDF, LaTeX table, results CSV, diagnostics CSV in: ", out_dir)

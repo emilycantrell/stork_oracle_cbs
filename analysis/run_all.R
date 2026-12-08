@@ -1,5 +1,10 @@
 library(groundhog)
 
+# Check that R supports Cairo graphics for PDF export
+if (!capabilities("cairo")) {
+  stop("This analysis requires an installation of R with Cairo graphics support.")
+}
+
 #### CHOOSE TEST SET ####
 
 # The default in all scripts is evaluation_test_50_percent_split. Also, by

@@ -309,13 +309,18 @@ run_metric <- function(my_metric) {
   
   # Save the plot
   ggsave(
-     filename = paste0(here("analysis/plots_and_tables_output/fig_2_learning_curves_"), 
-                       metric_label_for_saved_file, 
-                       eval_set_label_for_saved_file, 
-                       ".png"),
-     plot = combined_plot,
-     width = 10, height = 7, dpi = 300, bg = "white"
-   )
+    filename = paste0(
+      here("analysis/plots_and_tables_output/fig_2_learning_curves_"),
+      metric_label_for_saved_file,
+      eval_set_label_for_saved_file,
+      ".pdf"
+    ),
+    plot = combined_plot,
+    width = 10,
+    height = 7,
+    device = grDevices::cairo_pdf,
+    bg = "white"
+  )
   
   #### GENERATE LATEX TABLE WITH COEFFICIENTS ####
   

@@ -401,6 +401,56 @@ run_metric <- function(my_metric) {
                  ", for every 10-fold increase in sample size, performance for each feature set got this percentage closer to the asymptote:" 
     )) 
     print(table_with_percent_closer_to_asymptote)
+    
+    # Generate text for the empirical example in the manuscript
+    empirical_example <- results %>%
+      filter(
+        feature_set == "without_leakage",
+        n_training_set %in% c(10000, 100000)
+      ) %>%
+      group_by(n_training_set) %>%
+      summarize(
+        median_R2 = median(estimate_metric),
+        .groups = "drop"
+      ) %>%
+      arrange(n_training_set) %>%
+      mutate(
+        asymptote = coef_table$c[
+          coef_table$feature_set == "All features from winning model"
+        ],
+        distance_to_asymptote = asymptote - median_R2
+      )
+    
+    # Format numbers to three decimal places without leading zeros
+    format_number <- function(x) {
+      strip_leading_zero_char(sprintf("%.3f", x))
+    }
+    
+    # Choose the appropriate R-squared subscript
+    test_set_label <- ifelse(
+      target_test_set == "official_holdout_set",
+      "Holdout",
+      "Validation"
+    )
+    
+    # Print LaTeX-ready text for the manuscript
+    cat(
+      paste0(
+        "Text for section 3.1.2, ``Feature sets impacted the shape of the learning curve'': For example, at \\textit{n} = 10,000, the median ",
+        "$R^2_{\\text{", test_set_label, "}}$ across training sets was ",
+        format_number(empirical_example$median_R2[1]),
+        ", which was ",
+        format_number(empirical_example$distance_to_asymptote[1]),
+        " away from the asymptote. If we increased sample size ",
+        "10-fold to \\textit{n} = 100,000, then the median ",
+        "$R^2_{\\text{", test_set_label, "}}$ across training sets was ",
+        format_number(empirical_example$median_R2[2]),
+        ", which was ",
+        format_number(empirical_example$distance_to_asymptote[2]),
+        " away from the asymptote."
+      ),
+      "\n"
+    )
   }
 
 } # End of run_metric

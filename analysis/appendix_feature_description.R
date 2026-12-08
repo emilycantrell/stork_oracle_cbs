@@ -63,10 +63,10 @@ table <- "data/table_a1_raw.csv" %>%
 mean_missingness <- table |>
   pull(X..Missing) |>
   mean(na.rm = TRUE)
-print(paste0(
-  "Average missingness across features that are not structurally missing: ",
+message(
+  "\nAverage missingness across features that are not structurally missing: ",
   mean_missingness, "%"
-))
+)
 
 # Make a table comparing missingness rates for outcome 0 and outcome 1.
 variable_names <- table |> 

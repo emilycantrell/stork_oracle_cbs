@@ -51,7 +51,7 @@ results_winning_model <- results_learning_curves %>%
 results_bonus_topic_seed_1 <- read_excel(here("results/results_baseline_plus_topics_seed_1_2025-08.xlsx"))
 results_bonus_topic_seeds_2_5 <- read_excel(here("results/results_baseline_plus_topics_seeds_2-5_2025-08.xlsx"))
 results_bonus_topic <- bind_rows(results_bonus_topic_seed_1, results_bonus_topic_seeds_2_5) %>%
-  filter(evaluation_set == "evaluation_test_50_percent_split") %>%
+  filter(evaluation_set == target_test_set) %>%
   mutate(n_training_set = as.numeric(str_extract(training_set, "\\d+$")),
          n_training_set = ifelse(training_set == "training_set", 3696041, n_training_set)) %>%
   # Select the median performance across 5 seeds used to generate training sets

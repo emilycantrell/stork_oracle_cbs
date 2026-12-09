@@ -517,7 +517,20 @@ for (my_metric in metrics_to_run) {
       )
     )
   
-  # 2) Summarize across the five seeds:
+  # 2) Print median and max absolute difference across seeds and feature sets
+  if (my_metric == "R2_Holdout") {
+    print("Median and max absolute difference between observed R2 and extrapolated R2 at n = 3.7 million across seeds and feature sets, for Section 3.1.3:")
+    abs_gaps_all_seeds %>%
+      ungroup() %>%
+      summarise(
+        n = n(),
+        median_abs_diff = round(median(abs_diff), 3),
+        max_abs_diff = round(max(abs_diff), 3)
+      ) %>%
+      print()
+  }
+  
+  # 3) Summarize across the five seeds:
   # One row per feature set, in the desired order
   summary_by_feature_set <- abs_gaps_all_seeds %>%
     mutate(
@@ -540,7 +553,7 @@ for (my_metric in metrics_to_run) {
     ) %>%
     rename(`Feature Set` = feature_set_pretty)
   
-  # 3) Create LaTeX header cells containing stacked, bold text
+  # 4) Create LaTeX header cells containing stacked, bold text
   stacked_mean   <- "\\textbf{\\begin{tabular}{c} Mean \\\\ Absolute \\\\ Difference \\end{tabular}}"
   stacked_median <- "\\textbf{\\begin{tabular}{c} Median \\\\ Absolute \\\\ Difference \\end{tabular}}"
   stacked_max    <- "\\textbf{\\begin{tabular}{c} Max \\\\ Absolute \\\\ Difference \\end{tabular}}"
@@ -552,7 +565,7 @@ for (my_metric in metrics_to_run) {
     "Max\\newline Absolute\\newline Difference" = 1
   )
   
-  # 4) Build a metric label for the LaTeX caption
+  # 5) Build a metric label for the LaTeX caption
   metric_label_for_caption <- case_when(
     # R^2 on validation set
     my_metric == "R2_Holdout" & 
@@ -571,7 +584,7 @@ for (my_metric in metrics_to_run) {
     TRUE ~ my_metric
   )
   
-  # 5) Caption text
+  # 6) Caption text
   my_caption <- paste0(
     "Absolute difference between predicted ",
     metric_label_for_caption,
@@ -580,7 +593,7 @@ for (my_metric in metrics_to_run) {
     " at $n =$ 3.7 million"
   )
   
-  # 6) Create kable with multi-line headers, centered columns, bold header row
+  # 7) Create kable with multi-line headers, centered columns, bold header row
   latex_table <- kable(
     summary_by_feature_set,
     format   = "latex",
@@ -596,7 +609,7 @@ for (my_metric in metrics_to_run) {
     caption = my_caption
   )
   
-  # 7) Write / append LaTeX table to a single .txt file
+  # 8) Write / append LaTeX table to a single .txt file
   if (!file.exists(tables_file)) {
     cat(latex_table, file = tables_file)
   } else {

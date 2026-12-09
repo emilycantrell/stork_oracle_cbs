@@ -258,3 +258,11 @@ all_comparisons %>%
     .groups = "drop"
   ) %>%
   print(n = Inf)
+
+# Results for Section 3.3: Scissor effect
+message("Section 3.3: Scissor effect example: R2 by sample size for baseline, baseline plus childcare proximity, and baseline plus income")
+
+all_comparisons %>%
+  filter(feature_set %in% c("AS_FS_childcare", "AS_FS_income")) %>%
+  select(n_training_set, feature_set, feature_set_R2, baseline_R2) %>%
+  print(n = Inf)

@@ -102,10 +102,11 @@ ggsave(
   filename = paste0(
     here("analysis/plots_and_tables_output/fig_1_visual_abstract_feature_sets"),
     eval_set_label_for_saved_file, 
-    ".pdf"
+    ".png"
   ),
   width = 6,
   height = 6,
-  device = grDevices::cairo_pdf,
+  dpi = 600,
+  device = "png",
   bg = "white"
 )

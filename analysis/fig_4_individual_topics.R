@@ -211,3 +211,58 @@ ggsave(
   height = 6,
   device = grDevices::cairo_pdf
 )
+
+# Results for Section 3.2.1: Performance of individual topic areas
+message("Section 3.2.1: R2 estimates, 95% confidence intervals, and feature set rankings at n = 3.7 million")
+
+results_medians %>%
+  filter(n_training_set == 3696041) %>%
+  select(
+    feature_set,
+    median_R2_Holdout,
+    ci_lower_R2_Holdout,
+    ci_upper_R2_Holdout
+  ) %>%
+  arrange(desc(median_R2_Holdout)) %>%
+  print(n = Inf)
+
+# Identify topic areas with negative R2 for any seed
+message("Section 3.2.1: Feature sets and sample sizes with negative R2 for at least one seed")
+
+results_prepped %>%
+  filter(estimate_R2_Holdout < 0) %>%
+  group_by(feature_set, n_training_set) %>%
+  summarise(
+    n_negative = n(),
+    min_R2 = min(estimate_R2_Holdout),
+    .groups = "drop"
+  ) %>%
+  print(n = Inf)
+
+# Results for Section 3.2.2: Performance of combined topic areas
+message("Section 3.2.2: Baseline and winning model R2 estimates and 95% confidence intervals at n = 3.7 million")
+
+results_medians %>%
+  filter(
+    n_training_set == 3696041,
+    feature_set %in% c("AS_FS", "winning_model")
+  ) %>%
+  select(
+    feature_set,
+    median_R2_Holdout,
+    ci_lower_R2_Holdout,
+    ci_upper_R2_Holdout
+  ) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 3))) %>%
+  print(n = Inf)
+
+message("Section 3.2.2: Improvement in R2 from baseline to winning model at n = 3.7 million")
+
+results_medians %>%
+  filter(n_training_set == 3696041) %>%
+  summarise(
+    difference = median_R2_Holdout[feature_set == "winning_model"] -
+      median_R2_Holdout[feature_set == "AS_FS"],
+    difference_rounded = round(difference, 3)
+  ) %>%
+  print()

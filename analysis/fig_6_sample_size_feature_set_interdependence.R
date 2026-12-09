@@ -244,3 +244,17 @@ print(paste0("The bracket showing the gap between curves at n = 1000 to be added
              round(curly_bracket_for_winning_model_at_1000, 3)))
 print(paste0("The bracket showing the gap between curves at n = 3,696,041 to be added to Figure 6 should read: ", 
              round(curly_bracket_for_winning_model_at_3696041, 3)))
+
+# Results for Section 3.3: Compare gains from additional features
+# at the smallest and largest sample sizes
+message("Section 3.3: Performance gains from additional features at n = 1,000 and n = 3.7 million")
+
+all_comparisons %>%
+  group_by(feature_set) %>%
+  summarise(
+    gap_smallest_n = gap[n_training_set == 1000],
+    gap_largest_n = gap[n_training_set == 3696041],
+    larger_gap_at_max_n = gap_largest_n > gap_smallest_n,
+    .groups = "drop"
+  ) %>%
+  print(n = Inf)

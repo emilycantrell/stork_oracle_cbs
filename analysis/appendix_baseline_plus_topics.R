@@ -28,24 +28,14 @@ results_learning_curves <- bind_rows(results_learning_curves_seed_1, results_lea
 
 # Baseline results (age, sex, family structure only)
 results_AS_FS <- results_learning_curves %>%
-  filter(feature_set == "AS_FS") %>%
-  # Select the median performance across 5 seeds used to generate training sets
-  group_by(n_training_set) %>%
-  filter(estimate_R2_Holdout == median(estimate_R2_Holdout)) %>%
-  slice_sample(n = 1) %>% # The full training set has just one result, so choose one copy of it
-  ungroup()
+  filter(feature_set == "AS_FS")
 
 # Results for Stork Oracle winning model
 # Note: "Without leakage" refers to a version of the winning model that omits a feature that 
 # introduced leakage; this feature had no meaningful impact on performance.
 results_winning_model <- results_learning_curves %>%
   filter(feature_set == "without_leakage") %>%
-  mutate(feature_set = "winning_model") %>%
-  # Select the median performance across 5 seeds used to generate training sets
-  group_by(n_training_set) %>%
-  filter(estimate_R2_Holdout == median(estimate_R2_Holdout)) %>%
-  slice_sample(n = 1) %>% # The full training set has just one result, so choose one copy of it
-  ungroup()
+  mutate(feature_set = "winning_model")
 
 # Bonus topic results (baseline + one additional topic)
 results_bonus_topic_seed_1 <- read_excel(here("results/results_baseline_plus_topics_seed_1_2025-08.xlsx"))
@@ -53,12 +43,7 @@ results_bonus_topic_seeds_2_5 <- read_excel(here("results/results_baseline_plus_
 results_bonus_topic <- bind_rows(results_bonus_topic_seed_1, results_bonus_topic_seeds_2_5) %>%
   filter(evaluation_set == target_test_set) %>%
   mutate(n_training_set = as.numeric(str_extract(training_set, "\\d+$")),
-         n_training_set = ifelse(training_set == "training_set", 3696041, n_training_set)) %>%
-  # Select the median performance across 5 seeds used to generate training sets
-  group_by(n_training_set, feature_set) %>%
-  filter(estimate_R2_Holdout == median(estimate_R2_Holdout)) %>%
-  slice_sample(n = 1) %>% # The full training set has just one result, so choose one copy of it
-  ungroup()
+         n_training_set = ifelse(training_set == "training_set", 3696041, n_training_set))
 
 # Combine results that will be used for bars
 results_combined <- bind_rows(results_bonus_topic, results_winning_model)
@@ -91,6 +76,7 @@ feature_order <- c(
   results_bonus_topic %>%
     filter(n_training_set == 3696041) %>%
     arrange(desc(estimate_R2_Holdout)) %>%
+    distinct(feature_set) %>%
     pull(feature_set)
 )
 
@@ -145,6 +131,19 @@ for (my_metric in metrics_to_run) {
   }
   
   cols <- metric_cols(my_metric)
+
+  # Select the median-performing seed for the current metric
+  results_combined_median <- results_combined %>%
+    group_by(n_training_set, feature_set) %>%
+    filter(.data[[cols$estimate]] == median(.data[[cols$estimate]])) %>%
+    slice_sample(n = 1) %>% # The full training set has just one result, so choose one copy of it
+    ungroup()
+
+  results_AS_FS_median <- results_AS_FS %>%
+    group_by(n_training_set) %>%
+    filter(.data[[cols$estimate]] == median(.data[[cols$estimate]])) %>%
+    slice_sample(n = 1) %>% # The full training set has just one result, so choose one copy of it
+    ungroup()
   
   # Define y axis label based on my_metric
   y_axis_label <- switch(
@@ -162,7 +161,7 @@ for (my_metric in metrics_to_run) {
   )
   
   p <- ggplot(
-    results_combined,
+    results_combined_median,
     aes(
       x = feature_set,
       y = .data[[cols$estimate]],
@@ -187,7 +186,7 @@ for (my_metric in metrics_to_run) {
     
     # Baseline dashed lines (no legend)
     geom_hline(
-      data = results_AS_FS,
+      data = results_AS_FS_median,
       aes(
         yintercept = .data[[cols$estimate]],
         color = factor(n_training_set)

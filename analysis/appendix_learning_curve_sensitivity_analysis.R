@@ -1,10 +1,9 @@
 # Sensitivity of learning-curve estimates to parametric functional form
 #
 # Purpose
-#   Compare five parametric learning curves fitted to validation-set R-squared
-#   across 15 training sample sizes (100 to 3,696,041) for three feature sets. The analysis reports
-#   each curve's estimated asymptote, fit error (RMSE), and the percentage of
-#   its remaining asymptotic gap closed between n = 10,000 and n = 100,000.
+#   Compare five parametric learning curves fitted to R-squared
+#   across training sample sizes (100 to 3,696,041) for four feature sets. The analysis reports
+#   each curve's estimated asymptote and fit error (RMSE).
 #
 # Input and output
 #   Run from the repository root. Read the five random seeds from the Excel
@@ -280,13 +279,11 @@ fit_other <- function(form, df) {
     tol <- max(1e-9, 1e-6 * max(1, abs(pars[k])))
     abs(pars[k] - lower[k]) <= tol || abs(pars[k] - upper[k]) <= tol
   }, logical(1))]
-  # Return fitted quantities on the original n scale. The EXP3 gap/rate
-  # coefficients are also retained for cancellation-free gap calculations.
+  # Return fitted quantities on the original n scale.
   list(predict = function(n) as.numeric(stats::predict(best,
                                                        newdata = data.frame(n = n, x = n / 10000))),
        c = unname(pars["c"]), converged = TRUE, starts_converged = NA_integer_,
        extreme = length(near) > 0, bound_parameters = paste(near, collapse = ", "),
-       gap = if (form == "EXP3") unname(pars["gap"]) else NA_real_,
        rate = if (form == "EXP3") unname(pars["rate"]) else NA_real_)
 }
 
@@ -309,45 +306,9 @@ for (feature in feature_sets) {
     } else if (form == "MMF4") fit_flexible(form, df, pow) else if (form == "WBL4") fit_weibull(df, pow) else fit_other(form, df)
     p <- fit$predict
     c_est <- fit$c
-    # Measure convergence as the percentage reduction in the gap between
-    # predicted performance and the estimated asymptote:
-    #
-    #   100 * (1 - (c - f(to)) / (c - f(from)))
-    #
-    # For most functional forms, calculate this using fitted predictions.
-    # If the gap at the beginning of the interval is extremely small
-    # (<= 1e-10), return NA to avoid numerical instability.
-    gap_closed <- function(from, to) {
-      y0 <- p(from)
-      y1 <- p(to)
-      if (any(!is.finite(c(c_est, y0, y1))) ||
-          c_est - y0 <= 1e-10) return(NA_real_)
-      100 * (1 - (c_est - y1) / (c_est - y0))
-    }
-    if (form == "EXP3") {
-      # For the exponential model, the percentage reduction depends only
-      # on the fitted rate parameter. Calculate it directly to avoid
-      # numerical instability when predictions are close to the asymptote.
-      #
-      # Sample sizes are scaled by 10,000 when fitting the model, so the
-      # interval from 10,000 to 100,000 corresponds to x = 1 to x = 10.
-      # The resulting percentage is 100 * (1 - exp(-9 * rate)).
-      # expm1 provides a numerically stable evaluation of this expression.
-      gap_pct <- 100 * (-expm1(-9 * fit$rate))
-      
-      # Record the absolute remaining gap at each endpoint to describe
-      # how close the fitted curve is to its asymptote at those sample sizes.
-      gap_at_10k <- fit$gap * exp(-fit$rate)
-      gap_at_100k <- fit$gap * exp(-10 * fit$rate)
-    } else {
-      gap_pct <- gap_closed(10000, 100000)
-      gap_at_10k <- NA_real_
-      gap_at_100k <- NA_real_
-    }
     results[[length(results)+1L]] <- data.frame(
       feature_set = feature, form = form, asymptote = c_est,
-      RMSE = sqrt(mean((df$y - p(df$n))^2)),
-      gap_closed_10k_100k = gap_pct)
+      RMSE = sqrt(mean((df$y - p(df$n))^2)))
     # Compare each flexible model with the fitted power law over the observed
     # sample-size range. Small differences demonstrate agreement of the fitted
     # curves, but do not establish that an optimizer reached an exact limit.
@@ -360,20 +321,14 @@ for (feature in feature_sets) {
       check_n <- exp(seq(log(min(df$n)), log(max(df$n)), length.out = 1000))
       max_curve_diff <- max(abs(p(check_n) - pow_prediction(check_n)))
       asymptote_diff <- c_est - unname(stats::coef(pow)["c"])
-      pow_c <- unname(stats::coef(pow)["c"])
-      pow_gap_closed <- 100 * (1 -
-                                 (pow_c - pow_prediction(100000)) /
-                                 (pow_c - pow_prediction(10000)))
-      gap_closed_diff_pp <- gap_pct - pow_gap_closed
     } else {
       max_curve_diff <- NA_real_
       asymptote_diff <- NA_real_
-      gap_closed_diff_pp <- NA_real_
     }
     # Diagnostic fields expose optimization concerns and test whether a
     # reported asymptote lies below the largest individual observed value.
     # Observations are noisy, so that comparison is a flag, not a proof of
-    # invalidity. EXP3 gaps at both endpoints support direct interpretation.
+    # invalidity.
     diagnostics[[length(diagnostics)+1L]] <- data.frame(
       feature_set = feature, form = form, converged = fit$converged,
       starts_converged = fit$starts_converged,
@@ -382,11 +337,8 @@ for (feature in feature_sets) {
       asymptote_below_observed_max = c_est < max(df$y) - 1e-7,
       power_law_max_abs_curve_difference = max_curve_diff,
       power_law_asymptote_difference = asymptote_diff,
-      power_law_gap_closed_difference_pp = gap_closed_diff_pp,
       weibull_shape = if (form == "WBL4") fit$weibull_shape else NA_real_,
-      exponential_rate_rescaled = if (form == "EXP3") fit$rate else NA_real_,
-      exponential_gap_at_10k = gap_at_10k,
-      exponential_gap_at_100k = gap_at_100k)
+      exponential_rate_rescaled = if (form == "EXP3") fit$rate else NA_real_)
     # Plot curves over the observed training-size range.
     grid <- exp(seq(log(min(df$n)), log(max(df$n)), length.out = 300))
     lines[[length(lines)+1L]] <- data.frame(feature_set=feature, form=form,
@@ -440,32 +392,24 @@ utils::write.csv(comparison, paste0(prefix, "_results.csv"), row.names=FALSE)
 utils::write.csv(qc, paste0(prefix, "_diagnostics.csv"), row.names=FALSE)
 # Three decimals for asymptotes and four for RMSE reflect their different
 # magnitudes; four RMSE decimals distinguish differences near 0.02.
-# Gap-closed percentages are displayed to one decimal, with escaped \% signs.
-# Numerically uncomputable gap percentages are displayed as "--".
 fmt <- function(x, places) ifelse(is.finite(x), sprintf(paste0("%.",places,"f"),x), "--")
 table_df <- data.frame(
   `Feature set` = unname(feature_labels_tex[as.character(comparison$feature_set)]),
   `Functional form` = unname(form_labels[as.character(comparison$form)]),
   RMSE = fmt(comparison$RMSE, 4),
   `Asymptote $c$` = fmt(comparison$asymptote, 3),
-  `\\shortstack[l]{Gap closed, \\\\ 10k--100k}` =
-    ifelse(
-      is.finite(comparison$gap_closed_10k_100k),
-      paste0(sprintf("%.1f", comparison$gap_closed_10k_100k), "\\%"),
-      "--"
-    ),
   check.names = FALSE)
 # Match main-text table conventions: a title-case caption, a separate note,
 # and a label for cross-references in the manuscript.
 tex <- knitr::kable(table_df, format="latex", booktabs=TRUE, escape=FALSE,
-                    caption="Sensitivity of Estimated Asymptotes and Convergence Rates to Learning-Curve Functional Form")
+                    caption="Sensitivity of Estimated Asymptotes to Learning-Curve Functional Form")
 # knitr places the caption above the tabular; append the explanatory note below
 # the tabular, inside the table environment.
 table_end <- "\\end{table}"
 stopifnot(endsWith(tex, table_end))
 tex <- paste0(
   substr(tex, 1, nchar(tex) - nchar(table_end)),
-  "\\footnotetext{Note: RMSE indicates how closely the fitted curve matched the observed predictive performance values. Gap closed is the percentage reduction in the remaining gap to the estimated asymptote as training sample size increased from 10,000 to 100,000. This interval is illustrative; the percentage reduction may differ across intervals for functional forms other than the power law with offset.}\n",
+  "\\footnotetext{Note: RMSE indicates how closely the fitted curve matched the observed predictive performance values.}\n",
   "\\label{table:learning_curve_sensitivity_analysis}\n",
   table_end
 )

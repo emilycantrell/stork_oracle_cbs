@@ -178,15 +178,7 @@ table <- table |>
       "structural missingness. Structural missingness refers to the ",
       "situation in which a missingness code excludes a defined category of ",
       "people from having non-missing values or when a feature covers ",
-      "information about a family member the focal individual may not have. ",
-      "We counted officially imputed data as nonmissing because Statistics ",
-      "Netherlands (CBS) often based imputations on a substantive amount of ",
-      "nonimputed information. For example, education attainment estimates ",
-      "reflect actual register records about degree achievement, but CBS ",
-      "imputed a higher level of achievement for about 4 percent of the ",
-      "records to better account for education received from abroad and from ",
-      "private institutions ",
-      "\\cite{statistics_netherlands_hoogsteopltab_2025}.}\n"
+      "information about a family member the focal individual may not have.}\n"
     )
   ) |>
   write(here(
